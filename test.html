@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tests caméra → galerie</title>
+<style>
+body{font-family:sans-serif;margin:0;padding:14px;color:#202124}
+h1{font-size:20px}
+section{border:1px solid #dadce0;border-radius:12px;padding:12px;margin:12px 0}
+h2{font-size:16px;margin:0 0 6px}
+.exp{font-size:13px;color:#5f6368;margin:0 0 8px}
+button{padding:10px 14px;font-size:15px;border-radius:20px;border:0;background:#1a73e8;color:#fff}
+.out{font-size:13px;margin-top:8px;word-break:break-all}
+img{max-width:110px;margin:4px;border-radius:6px}
+video{max-width:100%;background:#000;border-radius:8px}
+</style></head><body>
+<h1>Tests caméra → galerie</h1>
+<p class="exp">Avec le paramètre « Remplacer la caméra par la galerie » activé, les tests 1 à 4 doivent ouvrir un sélecteur d'images, jamais l'appareil photo.</p>
+
+<section><h2>1. Bouton « Prendre une photo »</h2>
+<p class="exp">Attendu : galerie.</p>
+<button onclick="document.getElementById('i1').click()">Prendre une photo</button>
+<input id="i1" type="file" accept="image/*" capture hidden onchange="show('o1',this.files)">
+<div class="out" id="o1"></div></section>
+
+<section><h2>2. capture="environment"</h2>
+<p class="exp">Attendu : galerie.</p>
+<input type="file" accept="image/*" capture="environment" onchange="show('o2',this.files)">
+<div class="out" id="o2"></div></section>
+
+<section><h2>2 bis. capture="user"</h2>
+<p class="exp">Attendu : galerie.</p>
+<input type="file" accept="image/*" capture="user" onchange="show('o2b',this.files)">
+<div class="out" id="o2b"></div></section>
+
+<section><h2>3. Formulaire classique d'envoi d'image</h2>
+<p class="exp">Attendu : galerie.</p>
+<form onsubmit="return false"><input type="file" accept="image/*" onchange="show('o3',this.files)"></form>
+<div class="out" id="o3"></div></section>
+
+<section><h2>4. Plusieurs photos</h2>
+<p class="exp">Attendu : galerie avec sélection multiple.</p>
+<input type="file" accept="image/*" multiple onchange="show('o4',this.files)">
+<div class="out" id="o4"></div></section>
+
+<section><h2>5. Caméra en direct (getUserMedia)</h2>
+<p class="exp">Attendu : demande d'autorisation, puis flux vidéo. Non modifié par l'application.</p>
+<button onclick="startCam()">Démarrer la caméra</button>
+<video id="v" autoplay playsinline muted></video>
+<div class="out" id="o5"></div></section>
+
+<section><h2>6. Demande de vidéo</h2>
+<p class="exp">Attendu : comportement normal (non remplacé).</p>
+<input type="file" accept="video/*" capture onchange="show('o6',this.files)">
+<div class="out" id="o6"></div></section>
+
+<script>
+function show(id, files) {
+  var out = document.getElementById(id);
+  out.textContent = '';
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    var d = document.createElement('div');
+    d.textContent = f.name + ' — ' + (f.type || 'type inconnu') + ' — ' + Math.round(f.size / 1024) + ' Ko';
+    out.appendChild(d);
+    if (f.type && f.type.indexOf('image/') === 0) {
+      var im = document.createElement('img');
+      im.src = URL.createObjectURL(f);
+      out.appendChild(im);
+    }
+  }
+}
+function startCam() {
+  var o = document.getElementById('o5');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { o.textContent = 'getUserMedia indisponible.'; return; }
+  navigator.mediaDevices.getUserMedia({ video: true }).then(function (s) {
+    document.getElementById('v').srcObject = s;
+    o.textContent = 'Flux caméra actif.';
+  }).catch(function (e) { o.textContent = 'Refusé ou impossible : ' + e.name; });
+}
+</script>
+</body></html>
